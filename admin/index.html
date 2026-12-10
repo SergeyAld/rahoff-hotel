@@ -142,6 +142,45 @@
       }
     });
 
+    // One row of text boxes for the column headings (dates). Saves a plain list of strings.
+    var HeaderRowControl = createClass({
+      getLabels: function () {
+        var c = toPlain(this.props.field.get('columns'));
+        return Array.isArray(c) ? c : [];
+      },
+      getValues: function () {
+        var v = toPlain(this.props.value);
+        var n = this.getLabels().length;
+        var out = Array.isArray(v) ? v.map(lastText) : [];
+        while (out.length < n) out.push('');
+        return out;
+      },
+      render: function () {
+        var self = this;
+        var labels = this.getLabels();
+        var vals = this.getValues();
+        return h('div', { id: this.props.forID, className: this.props.classNameWrapper },
+          h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '10px' } },
+            labels.map(function (label, idx) {
+              return h('label', { key: idx, style: { flex: '1 1 150px', fontSize: '12px', color: '#555' } },
+                label,
+                h('input', {
+                  type: 'text', value: vals[idx],
+                  style: { display: 'block', width: '100%', boxSizing: 'border-box', marginTop: '3px', padding: '8px 6px', fontSize: '15px', border: '1px solid #ccd', borderRadius: '4px' },
+                  onChange: function (e) {
+                    var next = self.getValues();
+                    next[idx] = e.target.value;
+                    self.props.onChange(next);
+                  }
+                })
+              );
+            })
+          )
+        );
+      }
+    });
+
+    CMS.registerWidget('headerrow', HeaderRowControl);
     CMS.registerWidget('pricetable', PriceTableControl);
   </script>
 </body>
