@@ -1347,6 +1347,33 @@
         }));
         updateUI('bg');
 
+        // Load prices and extra info edited in /admin (data.json)
+        (function loadAdminData() {
+            const lastText = c => { while (Array.isArray(c)) c = c[c.length - 1]; return c == null ? '' : String(c); };
+            fetch('data.json?v=' + Date.now(), { cache: 'no-store' })
+                .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(data => {
+                    ['bg', 'en'].forEach(lang => {
+                        const d = data[lang];
+                        if (!d) return;
+                        if (Array.isArray(d.tableRows) && d.tableRows.length) {
+                            translations[lang].tableRows = d.tableRows.map(row => row.map(lastText));
+                        }
+                        if (typeof d.extras === 'string' && d.extras.trim()) {
+                            const star = d.extras.indexOf('*');
+                            const badgesPart = star === -1 ? d.extras : d.extras.slice(0, star);
+                            const notePart = star === -1 ? '' : d.extras.slice(star);
+                            const badges = badgesPart.split(/(?=\p{Extended_Pictographic})/u)
+                                .map(x => x.trim().replace(/\.$/, '')).filter(Boolean);
+                            if (badges.length) translations[lang].discounts = badges;
+                            translations[lang].priceNote = notePart.trim();
+                        }
+                    });
+                    updateUI(currentLang);
+                })
+                .catch(err => console.warn('data.json not loaded, using built-in prices', err));
+        })();
+
         const chatToggle = document.querySelector('.chat-toggle');
         const chatBox = document.querySelector('.chat-box');
         const closeChat = document.querySelector('.close-chat');
