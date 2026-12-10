@@ -5,43 +5,40 @@ backend:
   base_url: https://rahoff-auth.valerievsergej.workers.dev
   auth_endpoint: /auth
 
+locale: "bg"
+
 media_folder: "gallery"
 public_folder: "gallery"
 
 collections:
   - name: "prices"
     label: "Цени"
+    editor:
+      preview: false
     files:
       - name: "hotel_data"
-        label: "Редактиране"
+        label: "Редактиране на цените"
         file: "data.json"
         fields:
           - label: "Български"
             name: "bg"
             widget: "object"
             fields:
-              - name: "tableRows"
-                label: "Таблица"
-                widget: "list"
-                summary: "{{fields.0}}"
-                fields:
-                  - {label: "Стая", name: "0", widget: "string"}
-                  - {label: "П1", name: "1", widget: "string"}
-                  - {label: "П2", name: "2", widget: "string"}
-                  - {label: "Нг", name: "3", widget: "string"}
-                  - {label: "Лято", name: "4", widget: "string"}
+              - label: "Таблица с цени"
+                name: "tableRows"
+                widget: "pricetable"
+                add_label: "+ Добави стая"
+                columns: ["Стая", "П1", "П2", "Нг", "Лято"]
+                hint: "Редактирайте цените направо в клетките, после натиснете „Публикуване“ горе вдясно."
               - {label: "Допълнителна информация (под таблицата)", name: "extras", widget: "text"}
           - label: "English"
             name: "en"
             widget: "object"
+            collapsed: true
             fields:
-              - name: "tableRows"
-                label: "Table"
-                widget: "list"
-                fields:
-                  - {label: "Room", name: "0", widget: "string"}
-                  - {label: "P1", name: "1", widget: "string"}
-                  - {label: "P2", name: "2", widget: "string"}
-                  - {label: "NY", name: "3", widget: "string"}
-                  - {label: "Summer", name: "4", widget: "string"}
+              - label: "Price table"
+                name: "tableRows"
+                widget: "pricetable"
+                add_label: "+ Add room"
+                columns: ["Room", "P1", "P2", "NY", "Summer"]
               - {label: "Additional Info (under table)", name: "extras", widget: "text"}
