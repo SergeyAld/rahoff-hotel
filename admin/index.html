@@ -18,47 +18,55 @@
       return v && typeof v.toJS === 'function' ? v.toJS() : v;
     }
 
+    // Accepts clean rows (["Double","68 €",...]) and also the old broken
+    // format ([["0",["0","Double"]],...]); always saves clean rows.
+    function lastText(c) {
+      while (Array.isArray(c)) c = c[c.length - 1];
+      c = c == null ? '' : String(c);
+      return c.indexOf('List [') === 0 ? '' : c;
+    }
+
     var PriceTableControl = createClass({
-      getRows: function () {
-        var v = toPlain(this.props.value);
-        return Array.isArray(v) ? v : [];
-      },
       getColumns: function () {
         var c = toPlain(this.props.field.get('columns'));
         return Array.isArray(c) ? c : [];
       },
-      copyRow: function (r) {
-        return Array.isArray(r) ? r.slice() : Object.assign({}, r);
+      getRows: function () {
+        var v = toPlain(this.props.value);
+        var n = this.getColumns().length;
+        if (!Array.isArray(v)) return [];
+        return v.map(function (row) {
+          var cells = [];
+          if (Array.isArray(row)) {
+            cells = row.map(lastText);
+          } else if (row && typeof row === 'object') {
+            for (var i = 0; i < n; i++) cells.push(lastText(row[String(i)]));
+          }
+          while (cells.length < n) cells.push('');
+          return cells;
+        });
       },
       emit: function (rows) {
         this.props.onChange(rows);
       },
-      setCell: function (i, key, val) {
-        var rows = this.getRows().map(this.copyRow);
-        rows[i][key] = val;
+      setCell: function (i, idx, val) {
+        var rows = this.getRows();
+        rows[i][idx] = val;
         this.emit(rows);
       },
       addRow: function () {
-        var rows = this.getRows().map(this.copyRow);
-        var cols = this.getColumns();
-        var blank;
-        if (rows.length && Array.isArray(rows[0])) {
-          blank = cols.map(function () { return ''; });
-        } else {
-          blank = {};
-          cols.forEach(function (c, idx) { blank[String(idx)] = ''; });
-        }
-        rows.push(blank);
+        var rows = this.getRows();
+        rows.push(this.getColumns().map(function () { return ''; }));
         this.emit(rows);
       },
       removeRow: function (i) {
         if (!window.confirm('Сигурни ли сте, че искате да изтриете този ред? / Delete this row?')) return;
-        var rows = this.getRows().map(this.copyRow);
+        var rows = this.getRows();
         rows.splice(i, 1);
         this.emit(rows);
       },
       moveRow: function (i, dir) {
-        var rows = this.getRows().map(this.copyRow);
+        var rows = this.getRows();
         var j = i + dir;
         if (j < 0 || j >= rows.length) return;
         var tmp = rows[i]; rows[i] = rows[j]; rows[j] = tmp;
@@ -102,12 +110,10 @@
           return h('tr', { key: i },
             [h('td', { key: 'n', style: Object.assign({ color: '#999', fontSize: '12px', textAlign: 'center' }, cellStyle) }, String(i + 1))]
               .concat(cols.map(function (c, idx) {
-                var k = String(idx);
-                var val = row[k] == null ? '' : row[k];
                 return h('td', { key: idx, style: cellStyle },
                   h('input', {
-                    type: 'text', value: val, style: Object.assign({}, inputStyle, idx === 0 ? { fontWeight: 600, minWidth: '140px' } : {}),
-                    onChange: function (e) { self.setCell(i, k, e.target.value); }
+                    type: 'text', value: row[idx], style: Object.assign({}, inputStyle, idx === 0 ? { fontWeight: 600, minWidth: '140px' } : {}),
+                    onChange: function (e) { self.setCell(i, idx, e.target.value); }
                   })
                 );
               }))
