@@ -8,5 +8,135 @@
 </head>
 <body>
   <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+  <script>
+    // Spreadsheet-style price table widget for Decap CMS.
+    // Reads/writes the same shape as before: a list of rows, each row {"0":..,"1":..,...}
+    var h = window.h;
+    var createClass = window.createClass;
+
+    function toPlain(v) {
+      return v && typeof v.toJS === 'function' ? v.toJS() : v;
+    }
+
+    var PriceTableControl = createClass({
+      getRows: function () {
+        var v = toPlain(this.props.value);
+        return Array.isArray(v) ? v : [];
+      },
+      getColumns: function () {
+        var c = toPlain(this.props.field.get('columns'));
+        return Array.isArray(c) ? c : [];
+      },
+      copyRow: function (r) {
+        return Array.isArray(r) ? r.slice() : Object.assign({}, r);
+      },
+      emit: function (rows) {
+        this.props.onChange(rows);
+      },
+      setCell: function (i, key, val) {
+        var rows = this.getRows().map(this.copyRow);
+        rows[i][key] = val;
+        this.emit(rows);
+      },
+      addRow: function () {
+        var rows = this.getRows().map(this.copyRow);
+        var cols = this.getColumns();
+        var blank;
+        if (rows.length && Array.isArray(rows[0])) {
+          blank = cols.map(function () { return ''; });
+        } else {
+          blank = {};
+          cols.forEach(function (c, idx) { blank[String(idx)] = ''; });
+        }
+        rows.push(blank);
+        this.emit(rows);
+      },
+      removeRow: function (i) {
+        if (!window.confirm('Сигурни ли сте, че искате да изтриете този ред? / Delete this row?')) return;
+        var rows = this.getRows().map(this.copyRow);
+        rows.splice(i, 1);
+        this.emit(rows);
+      },
+      moveRow: function (i, dir) {
+        var rows = this.getRows().map(this.copyRow);
+        var j = i + dir;
+        if (j < 0 || j >= rows.length) return;
+        var tmp = rows[i]; rows[i] = rows[j]; rows[j] = tmp;
+        this.emit(rows);
+      },
+      render: function () {
+        var self = this;
+        var rows = this.getRows();
+        var cols = this.getColumns();
+        var addLabel = this.props.field.get('add_label') || '+ Добави ред';
+
+        var btn = function (label, title, onClick, disabled, danger) {
+          return h('button', {
+            type: 'button', title: title, onClick: onClick, disabled: disabled,
+            style: {
+              border: '1px solid ' + (danger ? '#e0a0a0' : '#ccd'), background: '#fff',
+              color: danger ? '#b00' : '#333', borderRadius: '4px', cursor: disabled ? 'default' : 'pointer',
+              opacity: disabled ? 0.35 : 1, padding: '4px 8px', marginRight: '3px', fontSize: '14px'
+            }
+          }, label);
+        };
+
+        var cellStyle = { padding: '4px', borderBottom: '1px solid #eee' };
+        var inputStyle = {
+          width: '100%', boxSizing: 'border-box', padding: '8px 6px', fontSize: '15px',
+          border: '1px solid #ccd', borderRadius: '4px', minWidth: '70px'
+        };
+
+        var head = h('tr', null,
+          [h('th', { key: 'n', style: { width: '28px' } }, '')]
+            .concat(cols.map(function (c, idx) {
+              return h('th', {
+                key: idx,
+                style: { textAlign: 'left', padding: '6px 4px', fontSize: '13px', color: '#555', background: '#f4f5f7' }
+              }, c);
+            }))
+            .concat([h('th', { key: 'a', style: { background: '#f4f5f7' } }, '')])
+        );
+
+        var body = rows.map(function (row, i) {
+          return h('tr', { key: i },
+            [h('td', { key: 'n', style: Object.assign({ color: '#999', fontSize: '12px', textAlign: 'center' }, cellStyle) }, String(i + 1))]
+              .concat(cols.map(function (c, idx) {
+                var k = String(idx);
+                var val = row[k] == null ? '' : row[k];
+                return h('td', { key: idx, style: cellStyle },
+                  h('input', {
+                    type: 'text', value: val, style: Object.assign({}, inputStyle, idx === 0 ? { fontWeight: 600, minWidth: '140px' } : {}),
+                    onChange: function (e) { self.setCell(i, k, e.target.value); }
+                  })
+                );
+              }))
+              .concat([h('td', { key: 'a', style: Object.assign({ whiteSpace: 'nowrap' }, cellStyle) },
+                btn('↑', 'Нагоре', function () { self.moveRow(i, -1); }, i === 0),
+                btn('↓', 'Надолу', function () { self.moveRow(i, 1); }, i === rows.length - 1),
+                btn('✕', 'Изтрий реда', function () { self.removeRow(i); }, false, true)
+              )])
+          );
+        });
+
+        return h('div', { id: this.props.forID, className: this.props.classNameWrapper },
+          h('div', { style: { overflowX: 'auto', border: '1px solid #dfe0e4', borderRadius: '6px', background: '#fff' } },
+            h('table', { style: { borderCollapse: 'collapse', width: '100%' } },
+              h('thead', null, head),
+              h('tbody', null, body)
+            )
+          ),
+          h('div', { style: { marginTop: '10px' } },
+            h('button', {
+              type: 'button', onClick: this.addRow,
+              style: { background: '#2e7d32', color: '#fff', border: 0, borderRadius: '4px', padding: '9px 16px', fontSize: '14px', cursor: 'pointer' }
+            }, addLabel)
+          )
+        );
+      }
+    });
+
+    CMS.registerWidget('pricetable', PriceTableControl);
+  </script>
 </body>
 </html>
