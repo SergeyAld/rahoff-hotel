@@ -24,6 +24,11 @@ collections:
             name: "bg"
             widget: "object"
             fields:
+              - label: "Периоди (заглавия на колоните)"
+                name: "tableHeaders"
+                widget: "headerrow"
+                columns: ["Колона 1", "Колона 2 (П1)", "Колона 3 (П2)", "Колона 4 (Нг)", "Колона 5 (Лято)"]
+                hint: "Тук сменяте датите над таблицата."
               - label: "Таблица с цени"
                 name: "tableRows"
                 widget: "pricetable"
@@ -36,6 +41,10 @@ collections:
             widget: "object"
             collapsed: true
             fields:
+              - label: "Periods (column headings)"
+                name: "tableHeaders"
+                widget: "headerrow"
+                columns: ["Column 1", "Column 2 (P1)", "Column 3 (P2)", "Column 4 (NY)", "Column 5 (Summer)"]
               - label: "Price table"
                 name: "tableRows"
                 widget: "pricetable"
