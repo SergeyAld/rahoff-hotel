@@ -1356,6 +1356,9 @@
                     ['bg', 'en'].forEach(lang => {
                         const d = data[lang];
                         if (!d) return;
+                        if (Array.isArray(d.tableHeaders) && d.tableHeaders.length) {
+                            translations[lang].tableHeaders = d.tableHeaders.map(lastText);
+                        }
                         if (Array.isArray(d.tableRows) && d.tableRows.length) {
                             translations[lang].tableRows = d.tableRows.map(row => row.map(lastText));
                         }
